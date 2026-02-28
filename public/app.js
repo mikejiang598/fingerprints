@@ -1586,3 +1586,144 @@ const themeManager = new ThemeManager();
 document.addEventListener('DOMContentLoaded', () => {
     new MultiFingerprintApp();
 });
+
+// OCR 文字辨識功能
+class OcrApp {
+    constructor() {
+        this.selectedFile = null;
+        this.init();
+    }
+
+    init() {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.bindEvents());
+        } else {
+            this.bindEvents();
+        }
+    }
+
+    bindEvents() {
+        const uploadArea = document.getElementById('ocrUploadArea');
+        const fileInput = document.getElementById('ocrFileInput');
+        const selectBtn = document.getElementById('ocrSelectBtn');
+        const recognizeBtn = document.getElementById('ocrRecognizeBtn');
+        const clearBtn = document.getElementById('ocrClearBtn');
+        const copyBtn = document.getElementById('ocrCopyBtn');
+
+        if (!uploadArea) return;
+
+        selectBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) this.loadImage(e.target.files[0]);
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) this.loadImage(file);
+        });
+
+        recognizeBtn.addEventListener('click', () => this.recognize());
+
+        clearBtn.addEventListener('click', () => this.clear());
+
+        copyBtn.addEventListener('click', () => {
+            const text = document.getElementById('ocrResultText').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                copyBtn.textContent = '已複製！';
+                setTimeout(() => { copyBtn.textContent = '複製文字'; }, 2000);
+            });
+        });
+    }
+
+    loadImage(file) {
+        this.selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('ocrPreview');
+            const placeholder = document.getElementById('ocrUploadPlaceholder');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+            document.getElementById('ocrRecognizeBtn').style.display = 'inline-block';
+            document.getElementById('ocrClearBtn').style.display = 'inline-block';
+            document.getElementById('ocrResult').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async recognize() {
+        if (!this.selectedFile) return;
+
+        const progress = document.getElementById('ocrProgress');
+        const progressFill = document.getElementById('ocrProgressFill');
+        const progressText = document.getElementById('ocrProgressText');
+        const result = document.getElementById('ocrResult');
+        const recognizeBtn = document.getElementById('ocrRecognizeBtn');
+
+        progress.style.display = 'block';
+        result.style.display = 'none';
+        recognizeBtn.disabled = true;
+        recognizeBtn.textContent = '辨識中...';
+
+        try {
+            const worker = await Tesseract.createWorker('chi_tra+chi_sim+eng', 1, {
+                logger: (m) => {
+                    if (m.status === 'recognizing text') {
+                        const pct = Math.round(m.progress * 100);
+                        progressFill.style.width = pct + '%';
+                        progressText.textContent = `辨識中... ${pct}%`;
+                    }
+                }
+            });
+
+            const { data } = await worker.recognize(this.selectedFile);
+            await worker.terminate();
+
+            progressFill.style.width = '100%';
+            progressText.textContent = '辨識完成';
+
+            setTimeout(() => { progress.style.display = 'none'; }, 800);
+
+            document.getElementById('ocrConfidence').textContent = `信心度：${Math.round(data.confidence)}%`;
+            document.getElementById('ocrResultText').innerText = data.text.trim() || '（未辨識到文字）';
+            result.style.display = 'block';
+
+        } catch (err) {
+            console.error('OCR 辨識失敗:', err);
+            progress.style.display = 'none';
+            progressText.textContent = '辨識失敗：' + err.message;
+        } finally {
+            recognizeBtn.disabled = false;
+            recognizeBtn.textContent = '開始辨識';
+        }
+    }
+
+    clear() {
+        this.selectedFile = null;
+        const fileInput = document.getElementById('ocrFileInput');
+        const preview = document.getElementById('ocrPreview');
+        const placeholder = document.getElementById('ocrUploadPlaceholder');
+        fileInput.value = '';
+        preview.src = '';
+        preview.style.display = 'none';
+        placeholder.style.display = 'flex';
+        document.getElementById('ocrRecognizeBtn').style.display = 'none';
+        document.getElementById('ocrClearBtn').style.display = 'none';
+        document.getElementById('ocrResult').style.display = 'none';
+        document.getElementById('ocrProgress').style.display = 'none';
+    }
+}
+
+const ocrApp = new OcrApp();

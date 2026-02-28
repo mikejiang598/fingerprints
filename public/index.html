@@ -217,6 +217,45 @@
                 <pre id="debugOutput">準備採集...</pre>
             </div>
         </div>
+
+        <!-- OCR 文字辨識區塊 -->
+        <div class="ocr-container">
+            <h2>圖片文字辨識 (OCR)</h2>
+            <p class="ocr-description">上傳圖片，系統將自動辨識圖片中的文字</p>
+
+            <div class="ocr-upload-area" id="ocrUploadArea">
+                <input type="file" id="ocrFileInput" accept="image/*" style="display:none">
+                <div class="ocr-upload-placeholder" id="ocrUploadPlaceholder">
+                    <span class="ocr-upload-icon">📁</span>
+                    <p>點擊選擇圖片或拖曳至此處</p>
+                    <small>支援 JPG、PNG、BMP、TIFF、WebP</small>
+                </div>
+                <img id="ocrPreview" class="ocr-preview" style="display:none" alt="預覽圖片">
+            </div>
+
+            <div class="ocr-controls">
+                <button id="ocrSelectBtn" class="btn btn-primary">選擇圖片</button>
+                <button id="ocrRecognizeBtn" class="btn btn-primary" style="display:none">開始辨識</button>
+                <button id="ocrClearBtn" class="btn btn-secondary" style="display:none">清除</button>
+            </div>
+
+            <div class="ocr-progress" id="ocrProgress" style="display:none">
+                <div class="ocr-progress-bar">
+                    <div class="ocr-progress-fill" id="ocrProgressFill"></div>
+                </div>
+                <p id="ocrProgressText">辨識中...</p>
+            </div>
+
+            <div class="ocr-result" id="ocrResult" style="display:none">
+                <h3>辨識結果</h3>
+                <div class="ocr-result-meta">
+                    <span id="ocrConfidence"></span>
+                    <span id="ocrLang"></span>
+                </div>
+                <div class="ocr-result-text" id="ocrResultText"></div>
+                <button id="ocrCopyBtn" class="btn btn-secondary">複製文字</button>
+            </div>
+        </div>
     </div>
 
     <!-- 隱私同意視窗 -->
@@ -313,6 +352,8 @@
         <span class="theme-toggle-icon">🌙</span>
     </button>
 
+    <!-- Tesseract.js OCR -->
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
     <script src="app.js"></script>
 </body>
 </html>
